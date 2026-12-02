@@ -151,7 +151,7 @@ const argon2 = {
   );
   await prepareLocalLogin(edit, backend);
   await edit("packages/hoppscotch-selfhost-web/vite.config.ts", (code) =>
-    replaceOnce(code, "    VitePWA({", "    false && VitePWA({"),
+    replaceOnce(code, "    VitePWA({", "    VitePWA({\n      disable: true,"),
   );
   await edit("packages/hoppscotch-selfhost-web/src/main.ts", (code) =>
     replaceOnce(code, '    defaultInterceptor: "browser",', '    defaultInterceptor: "proxy",'),
