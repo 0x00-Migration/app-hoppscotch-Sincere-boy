@@ -15,3 +15,9 @@ The application serves the request editor at `/`, the admin dashboard at `/admin
 ## Local sign-in
 
 Open Hoppscotch, choose **Sign in** and then **Sign in locally**. This uses the private app backend and the same Dopame app account in every window. The account has admin access to the bundled instance.
+
+## Requests and sharing
+
+The default interceptor relays HTTP requests through the private app backend. Use **Open a shared request** to paste a request link or code into a Dopame window.
+
+For a local Mock demonstration, choose **Public** when creating the Mock server or provide its API key as `x-api-key`. Paste its generated path-based URL into the request editor, send the request, and check the Mock server's request logs.

@@ -27,6 +27,7 @@ Object.assign(process.env, {
   WHITELISTED_ORIGINS: origin,
   ENABLE_SUBPATH_BASED_ACCESS: "true",
   VITE_ALLOWED_AUTH_PROVIDERS: "LOCAL",
+  PROXY_APP_URL: origin + "/backend/proxy",
   HOPPSCOTCH_DOPAME_ASSETS: assets,
 });
 

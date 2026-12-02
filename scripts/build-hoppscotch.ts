@@ -1,5 +1,5 @@
-import { cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { cp, mkdir, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { prepareUpstream } from "./prepare-upstream";
 
 const root = resolve(import.meta.dir, "..");
@@ -18,6 +18,16 @@ const admin = join(upstream, "packages/hoppscotch-sh-admin");
 const pnpmShim = join(root, ".upstream", "bin");
 
 await mkdir(pnpmShim, { recursive: true });
+const node = (process.env.PATH ?? "").split(delimiter)
+  .map((directory) => join(directory, "node"))
+  .find((candidate) => {
+    if (!Bun.which(candidate)) return false;
+    const probe = Bun.spawnSync([candidate, "-p", "process.versions.bun ? 'bun' : 'node'"]);
+    return probe.success && probe.stdout.toString().trim() === "node";
+  });
+if (!node) throw new Error("Node.js is required to build the upstream workspace");
+await rm(join(pnpmShim, "node"), { force: true });
+await symlink(node, join(pnpmShim, "node"));
 await writeFile(join(pnpmShim, "pnpm"), '#!/bin/sh\nexec corepack pnpm@10.34.9 "$@"\n', { mode: 0o755 });
 
 const env = {
@@ -35,16 +45,33 @@ const env = {
 };
 delete env.HOPP_ALLOW_RUNTIME_ENV;
 
-async function run(args: string[], cwd = upstream) {
-  const command = Bun.spawn(args, { cwd, env, stdout: "inherit", stderr: "inherit" });
+async function run(args: string[], cwd = upstream, extraEnv = {}) {
+  const command = Bun.spawn(args, { cwd, env: { ...env, ...extraEnv }, stdout: "inherit", stderr: "inherit" });
   const status = await command.exited;
   if (status !== 0) throw new Error(`${args.join(" ")} failed with status ${status}`);
 }
 
-// The official lockfile pins the workspace tools, frontend and schema generators.
-await run(["pnpm", "install", "--frozen-lockfile"]);
+// Build the app packages explicitly. The upstream CLI's V8 addon is not used by either SPA.
+await run(["pnpm", "install", "--frozen-lockfile", "--ignore-scripts"]);
 await prepareUpstream(upstream, root);
+await run(["pnpm", "exec", "prisma", "generate"], backend);
 await run(["pnpm", "run", "build"], backend);
+const compiled = (await readdir(join(backend, "dist"))).includes("main.js")
+  ? join(backend, "dist")
+  : join(backend, "dist/src");
+const schema = join(upstream, "gql-gen/backend-schema.gql");
+await run(["node", join(compiled, "main.js")], backend, {
+  GENERATE_GQL_SCHEMA: "true",
+  GQL_SCHEMA_EMIT_LOCATION: schema,
+});
+if (!(await Bun.file(schema).exists())) throw new Error("Hoppscotch did not generate its GraphQL schema");
+
+for (const component of ["data", "js-sandbox", "kernel"]) {
+  await run(["pnpm", "run", "build"], join(upstream, "packages/hoppscotch-" + component));
+}
+for (const component of ["common", "selfhost-web", "sh-admin"]) {
+  await run(["pnpm", "run", "gql-codegen"], join(upstream, "packages/hoppscotch-" + component));
+}
 await run(["pnpm", "run", "build"], web);
 await run(["pnpm", "run", "build", "--base", "/admin/"], admin);
 
@@ -56,9 +83,6 @@ await cp(join(backend, "prisma/migrations"), join(runtime, "migrations"), { recu
 await cp(join(backend, "src/mailer/templates"), join(runtime, "mailer/templates"), { recursive: true });
 await cp(join(upstream, "LICENSE"), join(output, "HOPPSCOTCH-LICENSE.txt"));
 
-const compiled = (await readdir(join(backend, "dist"))).includes("main.js")
-  ? join(backend, "dist")
-  : join(backend, "dist/src");
 const packed = await Bun.build({
   entrypoints: [join(compiled, "main.js")],
   outdir: runtime,

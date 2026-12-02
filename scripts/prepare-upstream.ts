@@ -1,15 +1,25 @@
-import { copyFile, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 
 export async function prepareUpstream(upstream: string, root: string) {
   async function edit(path: string, transform: (source: string) => string) {
     const target = join(upstream, path);
-    const source = await readFile(target, "utf8");
+    const original = join(upstream, ".dopame-original", path);
+    await mkdir(dirname(original), { recursive: true });
+    let source: string;
+    try {
+      source = await readFile(original, "utf8");
+    } catch (error) {
+      if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
+      source = await readFile(target, "utf8");
+      await writeFile(original, source, { flag: "wx" });
+    }
     await writeFile(target, transform(source));
   }
 
   const backend = "packages/hoppscotch-backend/src/";
   await copyFile(join(root, "src/backend/database.ts"), join(upstream, backend, "prisma/dopame-database.ts"));
+  await copyFile(join(root, "src/backend/proxy.ts"), join(upstream, backend, "dopame-proxy.ts"));
 
   await edit(backend + "prisma/prisma.service.ts", (code) => {
     if (code.includes("getDopamePrismaAdapter")) return code;
@@ -93,7 +103,17 @@ import { startDopameDatabase, closeDopameDatabase } from './prisma/dopame-databa
   server.removeAllListeners('request');
   server.on('request', gateway);
   await app.listen(Number(configService.get('PORT') || 3000));`);
-    return replaceOnce(code, "    await app.close();", "    await app.close();\n    await closeDopameDatabase();");
+    code = replaceOnce(code, "    await app.close();", "    await app.close();\n    await closeDopameDatabase();");
+    code = replaceOnce(
+      code,
+      "import { extname, join } from 'node:path';",
+      "import { extname, join } from 'node:path';\nimport { proxyRequest } from './dopame-proxy';",
+    );
+    return replaceOnce(
+      code,
+      "  gateway.use('/backend', app.getHttpAdapter().getInstance());",
+      "  gateway.post('/backend/proxy', proxyRequest);\n  gateway.use('/backend', app.getHttpAdapter().getInstance());",
+    );
   });
 
   await edit(backend + "app.module.ts", (code) =>
@@ -124,6 +144,41 @@ const argon2 = {
     ),
   );
   await prepareLocalLogin(edit, backend);
+  await edit("packages/hoppscotch-selfhost-web/src/main.ts", (code) =>
+    replaceOnce(code, '    defaultInterceptor: "browser",', '    defaultInterceptor: "proxy",'),
+  );
+  await edit("packages/hoppscotch-common/src/helpers/proxyUrl.ts", (code) =>
+    replaceOnce(
+      code,
+      'export const DEFAULT_HOPP_PROXY_URL = "https://proxy.hoppscotch.io/"',
+      'export const DEFAULT_HOPP_PROXY_URL = new URL("/backend/proxy", window.location.href).href',
+    ),
+  );
+  await edit("packages/hoppscotch-common/src/components/app/Header.vue", (code) => {
+    code = replaceOnce(code, "    </header>", `    </header>
+    <details class="px-3 py-1">
+      <summary class="cursor-pointer">Open a shared request</summary>
+      <form class="my-2 flex items-center gap-2" @submit.prevent="openSharedRequest">
+        <label for="dopame-share-url">Request link or code</label>
+        <input id="dopame-share-url" v-model="dopameShareInput" type="text" required class="rounded border border-divider p-1" />
+        <button type="submit" class="rounded border border-divider px-2 py-1">Open request</button>
+        <p v-if="dopameShareError" role="alert">{{ dopameShareError }}</p>
+      </form>
+    </details>`);
+    return replaceOnce(code, "</script>", `
+const dopameShareInput = ref("")
+const dopameShareError = ref("")
+function openSharedRequest() {
+  const value = dopameShareInput.value.trim()
+  const match = value.match(/^(?:(?:https?:\\/\\/[^/]+)?\\/r\\/)?([A-Za-z0-9_-]+)\\/?$/)
+  if (!match) {
+    dopameShareError.value = "Enter a Hoppscotch request link or code."
+    return
+  }
+  window.location.assign("/r/" + match[1])
+}
+</script>`);
+  });
 }
 
 async function prepareLocalLogin(
