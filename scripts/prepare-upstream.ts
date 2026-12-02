@@ -60,10 +60,11 @@ import { InfraConfigEnum } from './types/InfraConfig';`,
 import { extname, join } from 'node:path';
 import { startDopameDatabase, closeDopameDatabase } from './prisma/dopame-database';`);
     code = replaceOnce(code, "  const app = await NestFactory.create", `  const assets = process.env.HOPPSCOTCH_DOPAME_ASSETS;
-  if (!assets || !process.env.ACDE_APP_DATA) {
+  const runtime = process.env.HOPPSCOTCH_DOPAME_RUNTIME;
+  if (!assets || !runtime || !process.env.ACDE_APP_DATA) {
     throw new Error('Dopame application paths are missing');
   }
-  await startDopameDatabase(process.env.ACDE_APP_DATA, join(assets, 'backend-runtime/migrations'));
+  await startDopameDatabase(process.env.ACDE_APP_DATA, join(runtime, 'migrations'));
   const prisma = new PrismaService();
   try {
     const missing = await getMissingInfraConfigEntries(await getDefaultInfraConfigs());

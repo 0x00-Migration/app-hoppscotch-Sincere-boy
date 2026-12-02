@@ -21,3 +21,13 @@ Open Hoppscotch, choose **Sign in** and then **Sign in locally**. This uses the 
 The default interceptor relays HTTP requests through the private app backend. Use **Open a shared request** to paste a request link or code into a Dopame window.
 
 For a local Mock demonstration, choose **Public** when creating the Mock server or provide its API key as `x-api-key`. Paste its generated path-based URL into the request editor, send the request, and check the Mock server's request logs.
+
+## Star Hunter verification
+
+1. Sign in locally and open a second Hoppscotch window from Dopame. It should open under the same account.
+2. In the first window, create a personal collection and save a request into it. Check the new collection in the second window without refreshing.
+3. Create a team workspace and save a collection there. Switch to the personal workspace, then back to the team, and check the collection stays in its team.
+4. Save a named response example on a collection request and create a Mock server for the collection. Send the request to its path-based Mock URL. Check the example response and the call in the Mock logs.
+5. Send a request and save a regular environment variable. Sign out and sign in locally again, then check the request history and the saved environment.
+
+The Linux build runs a backend smoke test over a private Unix socket. To run it from an existing `dist/`, use `bun scripts/smoke-backend.ts`.

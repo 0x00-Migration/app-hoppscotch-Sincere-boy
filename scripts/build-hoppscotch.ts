@@ -66,7 +66,7 @@ await run(["node", join(compiled, "main.js")], backend, {
 });
 if (!(await Bun.file(schema).exists())) throw new Error("Hoppscotch did not generate its GraphQL schema");
 
-await run(["pnpm", "run", "prepare"], join(upstream, "packages/codemirror-lang-graphql"));
+await run(["pnpm", "exec", "rollup", "-c"], join(upstream, "packages/codemirror-lang-graphql"));
 for (const component of ["data", "js-sandbox", "kernel"]) {
   await run(["pnpm", "run", "build"], join(upstream, "packages/hoppscotch-" + component));
 }
