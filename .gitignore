@@ -1,4 +1,4 @@
 node_modules/
 .acde/
 /.upstream/
-/.hoppscotch-build/
+/dist/

@@ -6,4 +6,8 @@ Run `sh scripts/fetch-upstream.sh` to download the pinned upstream source by com
 
 Run `bun scripts/test-database.ts "$(sh scripts/fetch-upstream.sh)"` to check the upstream SQL migrations, `pg_trgm`, the Prisma adapter, and reopening the persistent database.
 
-The current starter page is a packaging baseline while the Hoppscotch UI and backend are being connected.
+## Build
+
+Use Bun 1.4+, Node.js 22.12+, Corepack, and acdev 0.1.3. Run `bun install --frozen-lockfile`, then `acdev check --platform linux` and `acdev build`. The build prepares both upstream SPAs and the NestJS backend from the pinned source. Its output is `.acde/`.
+
+The application serves the request editor at `/`, the admin dashboard at `/admin`, and the Hoppscotch API and GraphQL subscriptions under `/backend`. The embedded database lives in the Dopame application data directory.

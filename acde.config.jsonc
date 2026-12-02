@@ -4,8 +4,9 @@
   "id": "hoppscotch",
   "label": "Hoppscotch",
   "icon": "application-x-executable",
-  "entry": "index.html",
-  "framework": "none",
+  "entry": "/",
+  "framework": "script",
+  "backend": { "entry": "src/server.ts", "port": 3000 },
   "multiple": true,
   "size": [
     1280,

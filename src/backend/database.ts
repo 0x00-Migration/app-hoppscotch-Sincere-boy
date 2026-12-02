@@ -29,6 +29,23 @@ export function createPrismaAdapter(database: PGlite) {
   return new PrismaPGlite(database);
 }
 
+let instance: PGlite | undefined;
+
+export async function startDopameDatabase(dataDirectory: string, migrationsDirectory: string) {
+  if (!instance) instance = await openDatabase(dataDirectory, migrationsDirectory);
+}
+
+export function getDopamePrismaAdapter() {
+  if (!instance) throw new Error("The Hoppscotch database has not started");
+  return createPrismaAdapter(instance);
+}
+
+export async function closeDopameDatabase() {
+  if (!instance) return;
+  await instance.close();
+  instance = undefined;
+}
+
 export async function applyMigrations(database: PGlite, directory: string) {
   const migrations = (await readdir(directory, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
