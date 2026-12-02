@@ -4,4 +4,6 @@ Star Hunter port of the Hoppscotch self-hosted Community Edition. The upstream b
 
 Run `sh scripts/fetch-upstream.sh` to download the pinned upstream source by commit SHA.
 
-The first migration step pins the source and configures the Dopame app identity and multiple windows. The current starter page is a packaging baseline.
+Run `bun scripts/test-database.ts "$(sh scripts/fetch-upstream.sh)"` to check the upstream SQL migrations, `pg_trgm`, the Prisma adapter, and reopening the persistent database.
+
+The current starter page is a packaging baseline while the Hoppscotch UI and backend are being connected.

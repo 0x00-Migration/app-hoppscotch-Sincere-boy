@@ -4,6 +4,10 @@
   "workspaces": {
     "": {
       "name": "hoppscotch",
+      "dependencies": {
+        "@electric-sql/pglite": "0.4.3",
+        "pglite-prisma-adapter": "0.7.2",
+      },
       "devDependencies": {
         "@acde/api": "https://pkgs.dopame.ai/acdev/0.1.3/acde-api-0.1.3.tar.gz",
       },
@@ -11,5 +15,19 @@
   },
   "packages": {
     "@acde/api": ["@acde/api@https://pkgs.dopame.ai/acdev/0.1.3/acde-api-0.1.3.tar.gz", {}, "sha512-qTk5DgSK9nDsJubIn2r59bMns4h4Ip020hq9qBWA1v0hp15NrGZ1/Th8E1BS8+k1tvuAlJb0L+wZGk+NfOLIKQ=="],
+
+    "@electric-sql/pglite": ["@electric-sql/pglite@0.4.3", "https://registry.npmmirror.com/@electric-sql/pglite/-/pglite-0.4.3.tgz", {}, "sha512-ichuWTgtd4mOM1G4SpyGJa5trT03lWbMypDV0fUXUCXg5hiHqVAz/bZyV68NqmkLB7WcYmj1RMJVSp8HV/v/ZQ=="],
+
+    "@prisma/client": ["@prisma/client@7.10.1", "https://registry.npmmirror.com/@prisma/client/-/client-7.10.1.tgz", { "dependencies": { "@prisma/client-runtime-utils": "7.10.1" }, "peerDependencies": { "prisma": "*", "typescript": ">=5.4.0" }, "optionalPeers": ["prisma", "typescript"] }, "sha512-5tgAbFGh//zVOC6WPNVgziOErJHYkUE+wmqCwbIyq6IrTXUYtv9y2iBFGh/Owo99Mx0+cr0j1FOrxkYBMuyhaQ=="],
+
+    "@prisma/client-runtime-utils": ["@prisma/client-runtime-utils@7.10.1", "https://registry.npmmirror.com/@prisma/client-runtime-utils/-/client-runtime-utils-7.10.1.tgz", {}, "sha512-AzoATVIgmO3lcZfM443+9SI7+cyLMW2+Psw4op8WQHpHvHCX//CKxv8fwhiL0yGWF8DjdQrFewxrZo5McBdB8g=="],
+
+    "@prisma/debug": ["@prisma/debug@7.2.0", "https://registry.npmmirror.com/@prisma/debug/-/debug-7.2.0.tgz", {}, "sha512-YSGTiSlBAVJPzX4ONZmMotL+ozJwQjRmZweQNIq/ER0tQJKJynNkRB3kyvt37eOfsbMCXk3gnLF6J9OJ4QWftw=="],
+
+    "@prisma/driver-adapter-utils": ["@prisma/driver-adapter-utils@7.2.0", "https://registry.npmmirror.com/@prisma/driver-adapter-utils/-/driver-adapter-utils-7.2.0.tgz", { "dependencies": { "@prisma/debug": "7.2.0" } }, "sha512-gzrUcbI9VmHS24Uf+0+7DNzdIw7keglJsD5m/MHxQOU68OhGVzlphQRobLiDMn8CHNA2XN8uugwKjudVtnfMVQ=="],
+
+    "pglite-prisma-adapter": ["pglite-prisma-adapter@0.7.2", "https://registry.npmmirror.com/pglite-prisma-adapter/-/pglite-prisma-adapter-0.7.2.tgz", { "dependencies": { "@prisma/driver-adapter-utils": "7.2.0", "postgres-array": "^3.0.4" }, "peerDependencies": { "@electric-sql/pglite": ">=0.2.0", "@prisma/client": ">= 7.1.0" } }, "sha512-NqLXIUguFbgEHpIoyCvAbpEurbK+AUukiv96gIogVnNYWBdhAU0idfTXcJrsS7OdWenYa8QxEQM2ND1cTQrU4g=="],
+
+    "postgres-array": ["postgres-array@3.0.4", "https://registry.npmmirror.com/postgres-array/-/postgres-array-3.0.4.tgz", {}, "sha512-nAUSGfSDGOaOAEGwqsRY27GPOea7CNipJPOA7lPbdEpx5Kg3qzdP0AaWC5MlhTWV9s4hFX39nomVZ+C4tnGOJQ=="],
   }
 }
