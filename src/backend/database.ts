@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
-import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { PGlite, type Extension } from "@electric-sql/pglite";
 import { PrismaPGlite } from "pglite-prisma-adapter";
+
+const { pg_trgm }: { pg_trgm: Extension } = require("@electric-sql/pglite/contrib/pg_trgm");
 
 type MigrationRecord = {
   name: string;
