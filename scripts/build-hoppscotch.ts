@@ -66,6 +66,7 @@ await run(["node", join(compiled, "main.js")], backend, {
 });
 if (!(await Bun.file(schema).exists())) throw new Error("Hoppscotch did not generate its GraphQL schema");
 
+await run(["pnpm", "run", "prepare"], join(upstream, "packages/codemirror-lang-graphql"));
 for (const component of ["data", "js-sandbox", "kernel"]) {
   await run(["pnpm", "run", "build"], join(upstream, "packages/hoppscotch-" + component));
 }
@@ -104,3 +105,7 @@ if (!packed.success) throw new AggregateError(packed.logs, "Could not bundle Hop
 const pgliteTarget = join(runtime, "node_modules/@electric-sql/pglite");
 await mkdir(dirname(pgliteTarget), { recursive: true });
 await cp(join(root, "node_modules/@electric-sql/pglite"), pgliteTarget, { recursive: true, dereference: true });
+
+if (process.env.CI === "true") {
+  await run([process.execPath, "scripts/smoke-backend.ts"], root);
+}

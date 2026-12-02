@@ -102,7 +102,12 @@ import { startDopameDatabase, closeDopameDatabase } from './prisma/dopame-databa
   const server = app.getHttpServer();
   server.removeAllListeners('request');
   server.on('request', gateway);
-  await app.listen(Number(configService.get('PORT') || 3000));`);
+  const port = Number(configService.get('PORT') || 3000);
+  if (process.env.HOPPSCOTCH_SMOKE_TEST === '1') {
+    await app.listen(join(process.env.ACDE_APP_SOCKETS, port + '.sock'));
+  } else {
+    await app.listen(port);
+  }`);
     code = replaceOnce(code, "    await app.close();", "    await app.close();\n    await closeDopameDatabase();");
     code = replaceOnce(
       code,
@@ -144,6 +149,9 @@ const argon2 = {
     ),
   );
   await prepareLocalLogin(edit, backend);
+  await edit("packages/hoppscotch-selfhost-web/vite.config.ts", (code) =>
+    replaceOnce(code, "    VitePWA({", "    false && VitePWA({"),
+  );
   await edit("packages/hoppscotch-selfhost-web/src/main.ts", (code) =>
     replaceOnce(code, '    defaultInterceptor: "browser",', '    defaultInterceptor: "proxy",'),
   );
