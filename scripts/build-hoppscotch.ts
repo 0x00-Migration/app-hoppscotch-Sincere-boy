@@ -101,7 +101,24 @@ const packed = await Bun.build({
   naming: "server.cjs",
   format: "cjs",
   target: "bun",
-  external: ["@electric-sql/pglite", "@electric-sql/pglite/*"],
+  external: [
+    // Keep PGlite beside its WASM and extension archives. Nest resolves the
+    // optional transports, federation and ORM adapters only when enabled.
+    "@electric-sql/pglite",
+    "@electric-sql/pglite/*",
+    "@nestjs/microservices",
+    "@nestjs/microservices/*",
+    "@nestjs/websockets/*",
+    "@nestjs/sequelize/*",
+    "@nestjs/typeorm/*",
+    "@nestjs/mongoose",
+    "@mikro-orm/core",
+    "@as-integrations/fastify",
+    "@apollo/subgraph",
+    "@apollo/subgraph/*",
+    "@apollo/gateway",
+    "ts-morph",
+  ],
   plugins: [{
     name: "hoppscotch-backend-alias",
     setup(build) {
