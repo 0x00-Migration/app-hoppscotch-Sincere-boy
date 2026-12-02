@@ -66,7 +66,18 @@ await run(["node", join(compiled, "main.js")], backend, {
 });
 if (!(await Bun.file(schema).exists())) throw new Error("Hoppscotch did not generate its GraphQL schema");
 
-await run(["pnpm", "exec", "rollup", "-c"], join(upstream, "packages/codemirror-lang-graphql"));
+await run(["node", "--input-type=module", "--eval", `
+  import { rollup } from "rollup";
+  import definition from "./rollup.config.js";
+  const { output, ...input } = definition;
+  const bundle = await rollup(input);
+  try {
+    for (const format of output) await bundle.write(format);
+  } finally {
+    await bundle.close();
+  }
+  process.exit(0);
+`], join(upstream, "packages/codemirror-lang-graphql"));
 for (const component of ["data", "js-sandbox", "kernel"]) {
   await run(["pnpm", "run", "build"], join(upstream, "packages/hoppscotch-" + component));
 }
