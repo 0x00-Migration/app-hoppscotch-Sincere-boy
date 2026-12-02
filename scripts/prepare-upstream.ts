@@ -44,7 +44,7 @@ import {
   getDefaultInfraConfigs,
   getMissingInfraConfigEntries,
 } from './infra-config/helper';
-import { InfraConfigEnum } from './generated/prisma/client';`,
+import { InfraConfigEnum } from './types/InfraConfig';`,
     );
     code = replaceOnce(code, "import { json } from 'express';", `import express, { json } from 'express';
 import { extname, join } from 'node:path';
@@ -123,6 +123,102 @@ const argon2 = {
       'new URL("/backend/graphql", window.location.href).href.replace(/^http/, "ws")',
     ),
   );
+  await prepareLocalLogin(edit, backend);
+}
+
+async function prepareLocalLogin(
+  edit: (path: string, transform: (source: string) => string) => Promise<void>,
+  backend: string,
+) {
+  await edit(backend + "auth/helper.ts", (code) =>
+    replaceOnce(code, "  EMAIL = 'EMAIL',", "  EMAIL = 'EMAIL',\n  LOCAL = 'LOCAL',"),
+  );
+  await edit(backend + "infra-config/helper.ts", (code) => {
+    code = replaceOnce(code, "  [AuthProvider.EMAIL]:", "  [AuthProvider.LOCAL]: [],\n    [AuthProvider.EMAIL]:");
+    return replaceOnce(
+      code,
+      "      value: onboardingCompleteStatus.toString(),",
+      "      value: (Boolean(process.env.HOPPSCOTCH_DOPAME_ASSETS) || onboardingCompleteStatus).toString(),",
+    );
+  });
+  await edit(backend + "auth/auth.service.ts", (code) =>
+    replaceOnce(code, "  getAuthProviders() {", `  async signInLocal() {
+    const email = 'owner@dopame.local';
+    const user = await this.prisma.user.upsert({
+      where: { email },
+      update: {},
+      create: { email, displayName: 'Dopame user', isAdmin: true },
+    });
+    return this.generateAuthTokens(user.uid);
+  }
+
+  getAuthProviders() {`),
+  );
+  await edit(backend + "auth/auth.controller.ts", (code) => {
+    code = replaceOnce(code, "  Get,\n  Post,", "  ForbiddenException,\n  Get,\n  Headers,\n  Post,");
+    return replaceOnce(code, "  @Get('providers')", `  @Post('local')
+  async signInLocal(
+    @Headers('origin') origin: string | undefined,
+    @Headers('x-hoppscotch-local') local: string | undefined,
+    @Res() response: Response,
+  ) {
+    if (
+      !process.env.ACDE_APP_SOCKETS ||
+      local !== '1' ||
+      (origin && origin !== this.configService.get('VITE_BASE_URL'))
+    ) throw new ForbiddenException();
+    const tokens = await this.authService.signInLocal();
+    if (E.isLeft(tokens)) throwHTTPErr(tokens.left);
+    authCookieHandler(response, tokens.right, false, null, this.configService);
+  }
+
+  @Get('providers')`);
+  });
+
+  const loginMethod = `
+const localLoginError = ref("")
+const localLoginPending = ref(false)
+async function signInLocal() {
+  localLoginPending.value = true
+  localLoginError.value = ""
+  try {
+    const result = await fetch("/backend/v1/auth/local", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-Hoppscotch-Local": "1" },
+    })
+    if (!result.ok) throw new Error("Local sign-in failed")
+    window.location.reload()
+  } catch {
+    localLoginError.value = "Local sign-in failed. Please try again."
+  } finally {
+    localLoginPending.value = false
+  }
+}
+`;
+  const button = `          <button
+            type="button"
+            class="rounded border border-divider px-3 py-2 text-left"
+            :disabled="localLoginPending"
+            @click="signInLocal"
+          >Sign in locally</button>
+          <p v-if="localLoginError" role="alert">{{ localLoginError }}</p>
+`;
+  for (const [path, marker] of [
+    [
+      "packages/hoppscotch-common/src/components/firebase/Login.vue",
+      '          <HoppSmartItem\n            v-for="provider in allowedAuthProviders"',
+    ],
+    [
+      "packages/hoppscotch-sh-admin/src/components/app/Login.vue",
+      '        <HoppSmartItem\n          v-if="allowedAuthProviders.includes(\'GITHUB\')"',
+    ],
+  ]) {
+    await edit(path, (code) => {
+      code = replaceOnce(code, marker, button + marker);
+      return replaceOnce(code, "</script>", loginMethod + "</script>");
+    });
+  }
 }
 
 function replaceOnce(source: string, before: string, after: string) {

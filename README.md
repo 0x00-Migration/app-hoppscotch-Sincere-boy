@@ -11,3 +11,7 @@ Run `bun scripts/test-database.ts "$(sh scripts/fetch-upstream.sh)"` to check th
 Use Bun 1.4+, Node.js 22.12+, Corepack, and acdev 0.1.3. Run `bun install --frozen-lockfile`, then `acdev check --platform linux` and `acdev build`. The build prepares both upstream SPAs and the NestJS backend from the pinned source. Its output is `.acde/`.
 
 The application serves the request editor at `/`, the admin dashboard at `/admin`, and the Hoppscotch API and GraphQL subscriptions under `/backend`. The embedded database lives in the Dopame application data directory.
+
+## Local sign-in
+
+Open Hoppscotch, choose **Sign in** and then **Sign in locally**. This uses the private app backend and the same Dopame app account in every window. The account has admin access to the bundled instance.

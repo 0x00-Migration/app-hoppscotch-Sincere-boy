@@ -26,6 +26,7 @@ Object.assign(process.env, {
   VITE_BACKEND_GQL_URL: origin + "/backend/graphql",
   WHITELISTED_ORIGINS: origin,
   ENABLE_SUBPATH_BASED_ACCESS: "true",
+  VITE_ALLOWED_AUTH_PROVIDERS: "LOCAL",
   HOPPSCOTCH_DOPAME_ASSETS: assets,
 });
 
