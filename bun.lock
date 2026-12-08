@@ -10,12 +10,12 @@
         "pglite-prisma-adapter": "0.7.2",
       },
       "devDependencies": {
-        "@acde/api": "https://pkgs.dopame.ai/acdev/0.1.3/acde-api-0.1.3.tar.gz",
+        "@acde/api": "file:./.acde-sdk",
       },
     },
   },
   "packages": {
-    "@acde/api": ["@acde/api@https://pkgs.dopame.ai/acdev/0.1.3/acde-api-0.1.3.tar.gz", {}, "sha512-qTk5DgSK9nDsJubIn2r59bMns4h4Ip020hq9qBWA1v0hp15NrGZ1/Th8E1BS8+k1tvuAlJb0L+wZGk+NfOLIKQ=="],
+    "@acde/api": ["@acde/api@file:.acde-sdk", {}],
 
     "@electric-sql/pglite": ["@electric-sql/pglite@0.4.3", "https://registry.npmmirror.com/@electric-sql/pglite/-/pglite-0.4.3.tgz", {}, "sha512-ichuWTgtd4mOM1G4SpyGJa5trT03lWbMypDV0fUXUCXg5hiHqVAz/bZyV68NqmkLB7WcYmj1RMJVSp8HV/v/ZQ=="],
 
