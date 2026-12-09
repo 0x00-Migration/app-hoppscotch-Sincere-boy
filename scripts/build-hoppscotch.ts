@@ -130,6 +130,23 @@ const packed = await Bun.build({
 });
 if (!packed.success) throw new AggregateError(packed.logs, "Could not bundle Hoppscotch backend");
 
+// argon2 and bcrypt load their addon with node-gyp-build(__dirname), and
+// Bun.build inlines that __dirname as the package's absolute path on the build
+// machine, which does not exist where the app is installed. Ship each
+// package's prebuilt addon for this platform beside server.cjs and point the
+// inlined __dirname there.
+const serverFile = join(runtime, "server.cjs");
+let server = await Bun.file(serverFile).text();
+for (const name of ["argon2", "bcrypt"]) {
+  const inlined = [...server.matchAll(new RegExp(`var __dirname = "([^"]*/node_modules/${name})";`, "g"))];
+  if (inlined.length !== 1) throw new Error(`Expected one inlined __dirname for ${name}, found ${inlined.length}`);
+  const [statement, packageDir] = inlined[0];
+  const platform = `${process.platform}-${process.arch}`;
+  await cp(join(packageDir, "prebuilds", platform), join(runtime, "native", name, "prebuilds", platform), { recursive: true });
+  server = server.replace(statement, `var __dirname = require("path").join(__filename, "..", "native", "${name}");`);
+}
+await Bun.write(serverFile, server);
+
 const pgliteTarget = join(runtime, "node_modules/@electric-sql/pglite");
 await mkdir(dirname(pgliteTarget), { recursive: true });
 await cp(join(root, "node_modules/@electric-sql/pglite"), pgliteTarget, { recursive: true, dereference: true });

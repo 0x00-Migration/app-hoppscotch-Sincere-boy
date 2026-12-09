@@ -2,6 +2,7 @@
   "$schema": "./acde.config.schema.json",
   "type": "app",
   "id": "hoppscotch",
+  "heapMb": 512,
   "label": "Hoppscotch",
   "icon": "application-x-executable",
   "entry": "/",
